@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>A Bouquet For You 💐</title>
+
+<style>
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+
+  background: #020203;
+
+  overflow: hidden;
+
+  font-family: Georgia, serif;
+
+  color: white;
+
+}
+
+canvas {
+
+  display: block;
+
+  width: 100vw;
+
+  height: 100vh;
+
+}
+
+.message {
+
+  position: absolute;
+
+  bottom: 35px;
+
+  width: 100%;
+
+  text-align: center;
+
+  color: #f6d8e5;
+
+  font-size: 18px;
+
+  letter-spacing: 2px;
+
+  text-shadow: 0 0 15px #ff8cbd;
+
+  opacity: 0;
+
+  animation: show 2s ease 8s forwards;
+
+}
+
+@keyframes show {
+
+  to { opacity: 1; }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<canvas id="garden"></canvas>
+
+<div class="message">A LITTLE FLOWER FOR A SPECIAL FRIEND 🌷</div>
+
+<script>
+
+const canvas = document.getElementById("garden");
+
+const ctx = canvas.getContext("2d");
+
+let W, H;
+
+function resize() {
+
+  W = canvas.width = window.innerWidth * devicePixelRatio;
+
+  H = canvas.height = window.innerHeight * devicePixelRatio;
+
+}
+
+resize();
+
+window.addEventListener("resize", resize);
+
+const colors = [
+
+  "#ed527c", "#a77be8", "#f3a34c",
+
+  "#e8d65c", "#e77d9c", "#b58ce8",
+
+  "#ffb0c9", "#dc5c4e", "#f4c0d6",
+
+  "#a8d4ad", "#ef8b45", "#c28be8",
+
+  "#f5d66c", "#ed638f", "#a6a0e9"
+
+];
+
+const flowers = [];
+
+const total = 15;
+
+for (let i = 0; i < total; i++) {
+
+  let angle = (i / total) * Math.PI * 2;
+
+  let spread = 35 + Math.random() * 65;
+
+  flowers.push({
+
+    x: W/2 + Math.cos(angle) * spread * devicePixelRatio,
+
+    y: H * 0.28 + Math.sin(angle) * spread * .75 * devicePixelRatio,
+
+    color: colors[i],
+
+    size: (20 + Math.random() * 9) * devicePixelRatio,
+
+    delay: i * 350,
+
+    sway: Math.random() * 3
+
+  });
+
+}
+
+let start = performance.now();
+
+const rain = Array.from({length:100}, () => ({
+
+  x: Math.random() * W,
+
+  y: Math.random() * H,
+
+  speed: 2 + Math.random() * 5,
+
+  length: 5 + Math.random() * 10
+
+}));
+
+const petals = [];
+
+function tulip(x, y, size, color, progress) {
+
+  ctx.save();
+
+  ctx.translate(x, y);
+
+  ctx.globalAlpha = progress;
+
+  ctx.shadowColor = color;
+
+  ctx.shadowBlur = 14 * progress;
+
+  // Flower petals
+
+  ctx.fillStyle = color;
+
+  ctx.beginPath();
+
+  ctx.moveTo(-size*.55, 0);
+
+  ctx.quadraticCurveTo(-size*.85, -size*.8, -size*.2, -size*.85);
+
+  ctx.quadraticCurveTo(0, -size*.5, 0, -size*.9);
+
+  ctx.quadraticCurveTo(size*.3, -size*.7, size*.55, -size*.95);
+
+  ctx.quadraticCurveTo(size*.85, -size*.5, size*.55, 0);
+
+  ctx.quadraticCurveTo(0, size*.2, -size*.55, 0);
+
+  ctx.fill();
+
+  // Inner petal details
+
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = "rgba(255,255,255,0.23)";
+
+  ctx.beginPath();
+
+  ctx.ellipse(-size*.18, -size*.5, size*.12, size*.3, -.2, 0, Math.PI*2);
+
+  ctx.fill();
+
+  ctx.restore();
+
+}
+
+function drawRainbow(progress) {
+
+  if (progress < .8) return;
+
+  ctx.save();
+
+  ctx.globalAlpha = Math.min(1, (progress-.8)*3) * .45;
+
+  ctx.lineWidth = 4 * devicePixelRatio;
+
+  ctx.shadowBlur = 20;
+
+  const rainbow = [
+
+    "#ff4444","#ffb347","#ffff66",
+
+    "#66ff99","#66ccff","#b47aff"
+
+  ];
+
+  rainbow.forEach((c,i) => {
+
+    ctx.strokeStyle = c;
+
+    ctx.shadowColor = c;
+
+    ctx.beginPath();
+
+    ctx.arc(W/2, H*.55, (145+i*7)*devicePixelRatio, Math.PI, 0);
+
+    ctx.stroke();
+
+  });
+
+  ctx.restore();
+
+}
+
+function animate(now) {
+
+  ctx.clearRect(0,0,W,H);
+
+  const elapsed = now - start;
+
+  // Rain
+
+  rain.forEach(r => {
+
+    ctx.strokeStyle = "rgba(120,160,255,0.3)";
+
+    ctx.lineWidth = devicePixelRatio;
+
+    ctx.beginPath();
+
+    ctx.moveTo(r.x,r.y);
+
+    ctx.lineTo(r.x-2,r.y+r.length);
+
+    ctx.stroke();
+
+    r.y += r.speed * devicePixelRatio;
+
+    if(r.y > H) {
+
+      r.y = -20;
+
+      r.x = Math.random()*W;
+
+    }
+
+  });
+
+  drawRainbow(Math.min(1, elapsed/10000));
+
+  // Bouquet stems
+
+  flowers.forEach((f,i) => {
+
+    const p = Math.max(0,Math.min(1,(elapsed-f.delay)/1800));
+
+    const growth = p*p*(3-2*p);
+
+    if(growth <= 0) return;
+
+    const bottomX = W/2 + (f.x-W/2)*.35;
+
+    const bottomY = H*.85;
+
+    const fx = bottomX + (f.x-bottomX)*growth;
+
+    const fy = bottomY + (f.y-bottomY)*growth;
+
+    ctx.save();
+
+    ctx.strokeStyle = "#427c4b";
+
+    ctx.lineWidth = 3*devicePixelRatio;
+
+    ctx.shadowColor = "#4aaf67";
+
+    ctx.shadowBlur = 7;
+
+    ctx.beginPath();
+
+    ctx.moveTo(bottomX,bottomY);
+
+    ctx.quadraticCurveTo(fx-10*devicePixelRatio,fy+70*devicePixelRatio,fx,fy);
+
+    ctx.stroke();
+
+    // Leaves
+
+    if(p>.4) {
+
+      ctx.fillStyle = "#39794b";
+
+      ctx.beginPath();
+
+      ctx.ellipse(fx-12*devicePixelRatio,fy+50*devicePixelRatio,
+
+        7*devicePixelRatio,20*devicePixelRatio,-.8,0,Math.PI*2);
+
+      ctx.fill();
+
+      ctx.beginPath();
+
+      ctx.ellipse(fx+10*devicePixelRatio,fy+80*devicePixelRatio,
+
+        7*devicePixelRatio,19*devicePixelRatio,.8,0,Math.PI*2);
+
+      ctx.fill();
+
+    }
+
+    ctx.restore();
+
+    tulip(fx,fy,f.size,growth > .85 ? f.color : f.color,
+
+      Math.max(0,Math.min(1,(p-.65)*3)));
+
+  });
+
+  // Bouquet wrapping
+
+  if(elapsed > 7000) {
+
+    ctx.strokeStyle = "#c58a9d";
+
+    ctx.lineWidth = 5*devicePixelRatio;
+
+    ctx.beginPath();
+
+    ctx.moveTo(W*.43,H*.76);
+
+    ctx.lineTo(W*.48,H*.94);
+
+    ctx.moveTo(W*.57,H*.76);
+
+    ctx.lineTo(W*.52,H*.94);
+
+    ctx.stroke();
+
+  }
+
+  // Floating petals
+
+  if(Math.random()>.94) {
+
+    petals.push({
+
+      x:Math.random()*W,
+
+      y:H*.7,
+
+      vx:(Math.random()-.5)*2,
+
+      vy:-1-Math.random()*2,
+
+      life:1,
+
+      color:colors[Math.floor(Math.random()*colors.length)]
+
+    });
+
+  }
+
+  petals.forEach(p => {
+
+    ctx.globalAlpha=p.life;
+
+    ctx.fillStyle=p.color;
+
+    ctx.beginPath();
+
+    ctx.ellipse(p.x,p.y,4*devicePixelRatio,
+
+      7*devicePixelRatio,.5,0,Math.PI*2);
+
+    ctx.fill();
+
+    p.x+=p.vx;
+
+    p.y+=p.vy;
+
+    p.life-=.006;
+
+  });
+
+  ctx.globalAlpha=1;
+
+  requestAnimationFrame(animate);
+
+}
+
+requestAnimationFrame(animate);
+
+</script>
+
+</body>
+
+</html>
